@@ -12,10 +12,23 @@ const __dirname = path.dirname(__filename);
 
 const useConnectionString = Boolean(process.env.DATABASE_URL);
 
+function getSslConfig() {
+  if (process.env.PGSSL === 'false') return false;
+  if (process.env.PGSSL === 'true') return { rejectUnauthorized: false };
+  if (!process.env.DATABASE_URL) return false;
+  try {
+    const host = new URL(process.env.DATABASE_URL).hostname;
+    // Render internal hostnames (e.g. dpg-xxx-a) have no dots and don't use SSL
+    return host.includes('.') ? { rejectUnauthorized: false } : false;
+  } catch {
+    return { rejectUnauthorized: false };
+  }
+}
+
 const dbConfig = useConnectionString
   ? {
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.PGSSL === 'false' ? false : { rejectUnauthorized: false },
+      ssl: getSslConfig(),
     }
   : {
       host: process.env.PGHOST || 'localhost',
